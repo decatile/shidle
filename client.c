@@ -1,3 +1,4 @@
+#include "version.h"
 #include <asm-generic/errno-base.h>
 #include <errno.h>
 #include <linux/sched.h>
@@ -10,44 +11,46 @@
 #include <unistd.h>
 
 #define HELP                                                                   \
-  R"(shidle — Run commands with reduced CPU scheduling priority.
-
-Usage:
-shidle [OPTIONS] COMMAND [ARGUMENTS...]
-
-Modes:
-(default)       Use SCHED_IDLE scheduling policy.
---sched         Use SCHED_IDLE scheduling policy.
---cgroup        Place the process in a cgroup with cpu.idle=1.
---both          Apply both SCHED_IDLE and cgroup cpu.idle=1.
-
-Options:
--h, --help      Show this help message and exit.
--v, --version   Show version information and exit.
-
-Examples:
-# Run with SCHED_IDLE (default)
-shidle make -j8
-
-# Run with SCHED_IDLE explicitly
-shidle --sched ./heavy-workload
-
-# Run in an idle cgroup
-shidle --cgroup python3 script.py
-
-# Apply both scheduling policies
-shidle --both ./cpu-intensive-task
-
-Notes:
-- SCHED_IDLE is applied to the calling thread before executing the target command.
-- Child processes inherit the scheduling policy.
-- The scheduling policy persists across execve().
-- Cgroup mode places the process in a cgroup configured with cpu.idle=1.
-- Cgroup mode requires the shidled helper and appropriate permissions.
-- SCHED_IDLE does not impose a CPU usage limit or guarantee a fixed CPU share.
-
-Only one execution mode can be specified.
-)"
+  "shidle — Run commands with reduced CPU scheduling priority.\n"              \
+  "\n"                                                                         \
+  "Usage:\n"                                                                   \
+  "shidle [OPTIONS]\n"                                                         \
+  "shidle [OPTIONS] COMMAND [ARGUMENTS...]\n"                                  \
+  "\n"                                                                         \
+  "Modes:\n"                                                                   \
+  "(default)       Use SCHED_IDLE scheduling policy.\n"                        \
+  "-s, --sched     Use SCHED_IDLE scheduling policy.\n"                        \
+  "-c, --cgroup    Place the process in a cgroup with cpu.idle=1.\n"           \
+  "-,b --both      Apply both SCHED_IDLE and cgroup cpu.idle=1.\n"             \
+  "\n"                                                                         \
+  "Options:\n"                                                                 \
+  "-h, --help      Show this help message and exit.\n"                         \
+  "-v, --version   Show version information and exit.\n"                       \
+  "\n"                                                                         \
+  "Examples:\n"                                                                \
+  "# Run with SCHED_IDLE (default)\n"                                          \
+  "shidle make -j8\n"                                                          \
+  "\n"                                                                         \
+  "# Run with SCHED_IDLE explicitly\n"                                         \
+  "shidle --sched ./heavy-workload\n"                                          \
+  "\n"                                                                         \
+  "# Run in an idle cgroup\n"                                                  \
+  "shidle --cgroup python3 script.py\n"                                        \
+  "\n"                                                                         \
+  "# Apply both scheduling policies\n"                                         \
+  "shidle --both ./cpu-intensive-task\n"                                       \
+  "\n"                                                                         \
+  "Notes:\n"                                                                   \
+  "- SCHED_IDLE is applied to the calling thread before executing the target " \
+  "command.\n"                                                                 \
+  "- Child processes inherit the scheduling policy.\n"                         \
+  "- The scheduling policy persists across execve().\n"                        \
+  "- Cgroup mode places the process in a cgroup configured with cpu.idle=1.\n" \
+  "- Cgroup mode requires the shidled helper and appropriate permissions.\n"   \
+  "- SCHED_IDLE does not impose a CPU usage limit or guarantee a fixed CPU "   \
+  "share.\n"                                                                   \
+  "\n"                                                                         \
+  "Only one execution mode can be specified.\n"
 
 int ReadResponse(int fd) {
   int ret;
@@ -108,17 +111,20 @@ void SchedConfinement() {
 }
 
 int main(int argc, char **argv) {
-  if (argc > 1 && !strncmp(argv[1], "--", 2)) {
+  if (argc > 1 && argv[1][0] == '-') {
     argc--;
     argv++;
-    if (!strcmp(argv[0], "--help")) {
+    if (!strcmp(argv[0], "-h") || !strcmp(argv[0], "--help")) {
       fprintf(stderr, HELP);
       return 0;
-    } else if (!strcmp(argv[0], "--sched")) {
+    } else if (!strcmp(argv[0], "-v") || !strcmp(argv[0], "--version")) {
+      PRINT_VERSION();
+      return 0;
+    } else if (!strcmp(argv[0], "-s") || !strcmp(argv[0], "--sched")) {
       SchedConfinement();
-    } else if (!strcmp(argv[0], "--cgroup")) {
+    } else if (!strcmp(argv[0], "-c") || !strcmp(argv[0], "--cgroup")) {
       CGroupConfinement();
-    } else if (!strcmp(argv[0], "--both")) {
+    } else if (!strcmp(argv[0], "-b") || !strcmp(argv[0], "--both")) {
       CGroupConfinement();
       SchedConfinement();
     } else {
