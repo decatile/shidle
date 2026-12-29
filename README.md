@@ -1,22 +1,56 @@
-# shidle
+# shidle — run commands with reduced CPU scheduling priority.
 
-A small utility for running a process tree inside a dedicated cgroup (`/sys/fs/cgroup/shidle.slice`) with `cpu.idle=1`.
-
-Useful for long-running builds and other workloads that should have minimal impact on the rest of the system.
-
-```sh
-# Launch the default shell inside the cgroup
-shidle
+Usage:
+```text
+shidle [OPTIONS] COMMAND [ARGUMENTS...]
 ```
 
-```sh
-# Execute a command inside the cgroup
-shidle command [args...]
+Modes:
+```text
+(default)       Use SCHED_IDLE scheduling policy.
+--sched         Use SCHED_IDLE scheduling policy.
+--cgroup        Place the process in a cgroup with cpu.idle=1.
+--both          Apply both SCHED_IDLE and cgroup cpu.idle=1.
 ```
 
-The latter simply calls `execvp()` with `&argv[1]`.
+Options:
+```text
+-h, --help      Show this help message and exit.
+-v, --version   Show version information and exit.
+```
+
+Examples:
+```bash
+# Run with SCHED_IDLE (default)
+shidle make -j8
+
+# Run with SCHED_IDLE explicitly
+shidle --sched ./heavy-workload
+
+# Run in an idle cgroup
+shidle --cgroup python3 script.py
+
+# Apply both scheduling policies
+shidle --both ./cpu-intensive-task
+```
+
+Notes:
+- SCHED_IDLE is applied to the calling thread before executing the target command.
+- Child processes inherit the scheduling policy.
+- The scheduling policy persists across execve().
+- Cgroup mode places the process in a cgroup configured with cpu.idle=1.
+- Cgroup mode requires the shidled helper and appropriate permissions.
+- SCHED_IDLE does not impose a CPU usage limit or guarantee a fixed CPU share.
+
+Only one execution mode can be specified.
 
 ## How it works
+
+### Mode 1
+
+- Sets its scheduling policy to IDLE. That's all.
+
+### Mode 2
 
 - Access to systemd socket is restricted to `shidle` group (the Makefile adds it).
 - The daemon (through systemd socket activation only) ensures that the cgroup exists and has `cpu.idle=1`.
@@ -27,6 +61,12 @@ The latter simply calls `execvp()` with `&argv[1]`.
 The client waits for the response before executing the requested command or launching the default shell.
 
 ## Installation
+
+Short answer:
+
+```
+curl -fsSL https://raw.githubusercontent.com/decatile/shidle/main/install.sh | sh
+```
 
 Build dependencies:
 
