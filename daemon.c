@@ -100,17 +100,16 @@ void HandleClient(int fd) {
 int main() {
   EnsureCallContract();
   EnsureSliceIsReady();
-  int listen_fd = SD_LISTEN_FDS_START;
-  for (;;) {
-    int client_fd = accept4(listen_fd, NULL, NULL, SOCK_CLOEXEC);
-    if (client_fd < 0) {
-      if (errno == EINTR) {
-        continue;
-      }
-      perror("accept4");
-      exit(1);
+  int client_fd, listen_fd = SD_LISTEN_FDS_START;
+retry:
+  client_fd = accept4(listen_fd, NULL, NULL, SOCK_CLOEXEC);
+  if (client_fd < 0) {
+    if (errno == EINTR) {
+      goto retry;
     }
-    HandleClient(client_fd);
-    close(client_fd);
+    perror("accept4");
+    exit(1);
   }
+  HandleClient(client_fd);
+  close(client_fd);
 }

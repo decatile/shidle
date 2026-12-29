@@ -2,5 +2,5 @@
 Description=shidle daemon
 
 [Service]
-Type=simple
+Type=oneshot
 ExecStart=/usr/local/libexec/shidled
