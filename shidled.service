@@ -1,0 +1,6 @@
+[Unit]
+Description=shidle daemon
+
+[Service]
+Type=simple
+ExecStart=/usr/local/libexec/shidled

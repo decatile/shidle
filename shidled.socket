@@ -1,0 +1,12 @@
+[Unit]
+Description=shidle socket
+
+[Socket]
+ListenStream=/run/shidled.sock
+SocketUser=root
+SocketGroup=shidle
+SocketMode=0660
+Accept=no
+
+[Install]
+WantedBy=sockets.target
